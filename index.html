@@ -143,9 +143,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 
       <section class="panel" aria-label="Adjust">
         <h2>Adjust</h2>
-        <div class="presets" role="group" aria-label="Presets"><button type="button" data-preset="popup" aria-pressed="true">Popup card</button><button type="button" data-preset="page" aria-pressed="false">Full profile</button></div>
+        <div class="presets" role="group" aria-label="Presets"><button type="button" data-preset="popup" aria-pressed="true">Popup card</button><button type="button" data-preset="page" aria-pressed="false">Full profile</button><button type="button" data-preset="invite" aria-pressed="false">Server invite</button></div>
         <div class="field"><label for="zoom">Zoom</label><input id="zoom" type="range" min="100" max="400" step="1" value="100"><output id="zoomO">100%</output><button class="reset" type="button" id="rzoom" aria-label="Reset zoom and position">Reset</button></div>
-        <div class="field"><label for="ratio">Banner shape</label><select id="ratio"><option value="4">4:1</option><option value="3" selected>3:1 (1500×500)</option><option value="3.2857">3.29:1</option><option value="3.59">3.59:1</option><option value="2.8333">17:6</option><option value="2.5">5:2</option><option value="2">2:1</option><option value="1.7778">16:9</option></select><output></output><button class="reset" type="button" id="rratio" aria-label="Reset banner shape">Reset</button></div>
+        <div class="field"><label for="ratio">Banner shape</label><select id="ratio"><option value="4">4:1</option><option value="3" selected>3:1 (1500×500)</option><option value="3.2857">3.29:1</option><option value="3.59">3.59:1</option><option value="3.3">3.3:1</option><option value="2.8333">17:6</option><option value="2.5">5:2</option><option value="2">2:1</option><option value="1.7778">16:9</option></select><output></output><button class="reset" type="button" id="rratio" aria-label="Reset banner shape">Reset</button></div>
         <div class="field"><label for="psize">Pfp size</label><input id="psize" type="range" min="100" max="240" step="1" value="175"><output id="psizeO">175</output><button class="reset" type="button" id="rpsize" aria-label="Reset pfp size">Reset</button></div>
         <div class="field"><label for="px">Pfp left</label><input id="px" type="range" min="0" max="520" step="1" value="42"><output id="pxO">42</output><button class="reset" type="button" id="rpx" aria-label="Reset pfp left">Reset</button></div>
         <div class="field"><label for="pdrop">Pfp overlap</label><input id="pdrop" type="range" min="0" max="80" step="1" value="44"><output id="pdropO">44%</output><button class="reset" type="button" id="rpdrop" aria-label="Reset pfp overlap">Reset</button></div>
@@ -326,10 +326,14 @@ function layoutProfile(g){
   var bh=BH*s;
   sizeCanvas(cvB,pw,bh); cvB.style.height=bh+"px";
   var pd=g.D*s; sizeCanvas(cvP,pd,pd); cvP.style.width=pd+"px"; cvP.style.height=pd+"px";
-  var r=$("ring"); r.style.padding=ring+"px"; r.style.left=(g.x*s-ring)+"px"; r.style.top=(g.top*s-ring)+"px";
+  var r=$("ring"); r.style.padding=ring+"px"; var sq=DEF.radius<.5; r.style.borderRadius=sq?(pd*DEF.radius+ring)+"px":"50%"; cvP.style.borderRadius=sq?(pd*DEF.radius)+"px":"50%"; prof.style.setProperty("--card",DEF.card); r.style.left=(g.x*s-ring)+"px"; r.style.top=(g.top*s-ring)+"px";
   var dd=pw*DEF.dot, ro=pd/2+ring, cx=(g.x+g.D/2)*s+ro*0.7071, cy=(g.top+g.D/2)*s+ro*0.7071, dt=$("dot");
-  dt.style.width=dt.style.height=dd+"px"; dt.style.borderWidth=(dd*DEF.dotB)+"px"; dt.style.left=(cx-dd/2)+"px"; dt.style.top=(cy-dd/2)+"px";
+  dt.style.display=DEF.dot?"block":"none"; dt.style.width=dt.style.height=dd+"px"; dt.style.borderWidth=(dd*DEF.dotB)+"px"; dt.style.left=(cx-dd/2)+"px"; dt.style.top=(cy-dd/2)+"px";
   $("pbody").style.paddingTop=Math.max(12,(g.top+g.D)*s+ring-bh+10)+"px";
+}
+function shapePath(ctx,x,y,D,rad){
+  ctx.beginPath();
+  if(rad>=.5||!ctx.roundRect)ctx.arc(x+D/2,y+D/2,D/2,0,7); else ctx.roundRect(x,y,D,D,D*rad);
 }
 function render(){
   if(!media.frames.length)return;
@@ -347,10 +351,10 @@ function render(){
   sctx.fillStyle="rgba(0,0,0,.58)"; sctx.fillRect(0,0,stage.width,stage.height);
   sctx.save(); sctx.beginPath(); sctx.rect(0,0,stage.width,BH*k); sctx.clip();
   drawRegion(sctx,fr,g,0,0,g.W,g.H,stage.width,stage.height); sctx.restore();
-  sctx.save(); sctx.beginPath(); sctx.arc((g.x+g.D/2)*k,(g.top+g.D/2)*k,g.D/2*k,0,7); sctx.clip();
+  sctx.save(); shapePath(sctx,g.x*k,g.top*k,g.D*k,DEF.radius); sctx.clip();
   drawRegion(sctx,fr,g,0,0,g.W,g.H,stage.width,stage.height); sctx.restore();
   sctx.lineWidth=Math.max(1,dpr); sctx.strokeStyle="#fff"; sctx.beginPath(); sctx.moveTo(0,BH*k); sctx.lineTo(stage.width,BH*k); sctx.stroke();
-  sctx.lineWidth=2.5*dpr; sctx.strokeStyle="#f0be00"; sctx.beginPath(); sctx.arc((g.x+g.D/2)*k,(g.top+g.D/2)*k,g.D/2*k,0,7); sctx.stroke();
+  sctx.lineWidth=2.5*dpr; sctx.strokeStyle="#f0be00"; shapePath(sctx,g.x*k,g.top*k,g.D*k,DEF.radius); sctx.stroke();
   /* preview */
   drawRegion(bctx,fr,g,0,0,BW,BH,cvB.width,cvB.height);
   drawRegion(pctx,fr,g,g.x,g.top,g.D,g.D,cvP.width,cvP.height);
@@ -387,8 +391,9 @@ $("psize").addEventListener("input",function(e){
 $("px").addEventListener("input",function(e){P.x=+e.target.value;$("pxO").textContent=P.x});
 $("pdrop").addEventListener("input",function(e){P.drop=e.target.value/100;$("pdropO").textContent=e.target.value+"%"});
 var PRESETS={
-  popup:{name:"popup",ratio:3.59,D:143,x:43,drop:.43,ring:.0157,dot:.06,dotB:.1,ringColor:"#0b0b0c"},
-  page:{name:"page",ratio:3.2857,D:127,x:31,drop:.45,ring:.011,dot:.052,dotB:.1,ringColor:"#0b0b0c"}
+  popup:{name:"popup",ratio:3.59,D:143,x:43,drop:.43,ring:.0157,dot:.06,dotB:.1,ringColor:"#0b0b0c",card:"#050505",radius:.5},
+  page:{name:"page",ratio:3.2857,D:127,x:31,drop:.45,ring:.011,dot:.052,dotB:.1,ringColor:"#0b0b0c",card:"#050505",radius:.5},
+  invite:{name:"invite",ratio:3.3,D:129,x:31,drop:.59,ring:.0132,dot:0,dotB:.1,ringColor:"#1b1f1e",card:"#1b1f1e",radius:.22}
 };
 var DEF=PRESETS.popup;
 function applyPreset(key){
